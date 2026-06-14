@@ -1,0 +1,95 @@
+﻿@model SearchHitAggregator.Web.Models.SearchPageViewModel
+@{
+    ViewData["Title"] = "Search Hit Aggregator";
+}
+
+<section class="search-page">
+    <div class="search-header">
+        <h1>Search Hit Aggregator</h1>
+        <p>Enter one or more words to compare total hit counts from the configured search engines.</p>
+    </div>
+
+    <form asp-action="Index" method="post" class="search-form">
+        @Html.AntiForgeryToken()
+        <label for="Query" class="form-label">Search words</label>
+        <div class="search-controls">
+            <input id="Query"
+                   name="Query"
+                   class="form-control"
+                   value="@Model.Query"
+                   placeholder="hello world"
+                   autocomplete="off" />
+            <button type="submit" class="btn btn-primary">Search</button>
+        </div>
+    </form>
+
+    @if (Model.ValidationErrors.Count > 0)
+    {
+        <div class="alert alert-danger" role="alert">
+            @foreach (var error in Model.ValidationErrors)
+            {
+                <div>@error</div>
+            }
+        </div>
+    }
+
+    @if (Model.SearchedWords.Count > 0 && Model.ValidationErrors.Count == 0)
+    {
+        <p class="searched-words">
+            <strong>Searched words:</strong> @string.Join(", ", Model.SearchedWords)
+        </p>
+        @if (Model.Diagnostics.RetriedWords.Count > 0)
+        {
+            <p class="retried-words">
+                <strong>Retried words:</strong>
+                @string.Join(", ", Model.Diagnostics.RetriedWords.Select(word => $"{word.Key} ({word.Value})"))
+            </p>
+        }
+    }
+
+    @if (Model.Results.Count > 0)
+    {
+        <table class="table table-striped align-middle results-table">
+            <thead>
+            <tr>
+                <th scope="col">Search engine</th>
+                <th scope="col">Total hits</th>
+                <th scope="col">Status/message</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var result in Model.Results)
+            {
+                <tr>
+                    <td>@result.ProviderName</td>
+                    <td>
+                        @if (result.TotalHits.HasValue)
+                        {
+                            @result.TotalHits.Value.ToString("N0")
+                        }
+                        else
+                        {
+                            <span>Unavailable</span>
+                        }
+                    </td>
+                    <td>
+                        @if (result.IsSuccess)
+                        {
+                            <span class="status-success">Success</span>
+                        }
+                        else
+                        {
+                            <span class="status-error">@result.ErrorMessage</span>
+                            @if (result.FailedWords.Count > 0)
+                            {
+                                <div>Failed word(s): @string.Join(", ", result.FailedWords)</div>
+                                <div>Partial total: @result.TotalHits.GetValueOrDefault().ToString("N0")</div>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</section>
